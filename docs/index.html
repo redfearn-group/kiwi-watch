@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiwi Chill &amp; Frost Watch | Marysville, California</title>
+  <meta name="description" content="Daily winter chill hours and 16-night frost risk for the Marysville, California area, measured against the chilling targets green and red kiwifruit need for a full crop.">
+  <meta name="theme-color" content="#2f5a36">
+  <meta property="og:title" content="Kiwi Chill &amp; Frost Watch">
+  <meta property="og:description" content="Winter chill hours and frost risk for the Marysville, California area, tracked against green and red kiwi targets.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="#top" aria-label="Kiwi Chill and Frost Watch, back to top">
+        <img class="brand-mark" src="favicon.svg" alt="" width="34" height="34">
+        <span class="brand-copy">
+          <span class="brand-name">Kiwi Watch</span>
+          <span class="brand-sub">Marysville, California</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Page sections">
+        <a href="#targets">Targets</a>
+        <a href="#chill">Season curve</a>
+        <a href="#frost">Frost</a>
+        <a href="#method">Method</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <noscript>
+      <p class="wrap noscript-note">This page needs JavaScript to load the daily weather data. The latest snapshot is also available as <a href="data.json">data.json</a>.</p>
+    </noscript>
+
+    <section class="wrap hero" id="top" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span id="eyebrow-season">Winter chill season</span></p>
+        <h1 id="page-title">Kiwi chill &amp; frost watch</h1>
+        <p class="lede">Winter cold hours and overnight frost risk for the Marysville area, measured against the chilling targets green and red kiwifruit need for a full crop.</p>
+        <p class="stamp">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Auto-updated <span id="updated-local">loading&hellip;</span></span>
+          <span class="stamp-sep" aria-hidden="true">&middot;</span>
+          <span>Data through <span id="observed-through">&hellip;</span></span>
+        </p>
+      </div>
+
+      <div class="hero-stats" aria-label="Season at a glance">
+        <div class="stat-card stat-lead">
+          <p class="stat-kicker">Chill hours this season</p>
+          <p class="stat-big"><span id="chill-total">&ndash;</span><span class="stat-unit">h</span></p>
+          <p class="stat-sub">Hours below 45&deg;F since November 1</p>
+          <p class="stat-delta" id="chill-delta">&hellip;</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-kicker">Freezing hours</p>
+          <p class="stat-mid"><span id="freeze-total">&ndash;</span><span class="stat-unit-sm">h</span></p>
+          <p class="stat-sub">Hours at or below 32&deg;F</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-kicker">Lowest low so far</p>
+          <p class="stat-mid"><span id="lowest-so-far">&ndash;</span><span class="stat-unit-sm">&deg;F</span></p>
+          <p class="stat-sub" id="lowest-date">&hellip;</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="targets" aria-labelledby="targets-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">The two targets</p>
+          <h2 id="targets-title">Green and red need different winters</h2>
+        </div>
+        <p class="section-note">Both bars share one scale, from 0 to <span id="scale-max-label">1,000</span> hours. The shaded zone is the target band.</p>
+      </div>
+
+      <div class="target-grid" id="target-grid"></div>
+
+      <details class="target-editor">
+        <summary>Use your growing program&rsquo;s numbers</summary>
+        <div class="target-editor-body">
+          <p class="editor-note">Published figures may not match the specific red and green varieties on a ranch. Enter your own bands below. They stay in this browser only, and the progress bars, dates and chart update to match.</p>
+          <form id="target-form" class="target-form" novalidate>
+            <fieldset>
+              <legend><span class="dot dot-green" aria-hidden="true"></span>Green target</legend>
+              <label>Lower band (hours)<input id="green-low" name="green-low" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
+              <label>Upper band (hours)<input id="green-high" name="green-high" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
+            </fieldset>
+            <fieldset>
+              <legend><span class="dot dot-red" aria-hidden="true"></span>Red target</legend>
+              <label>Lower band (hours)<input id="red-low" name="red-low" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
+              <label>Upper band (hours)<input id="red-high" name="red-high" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
+            </fieldset>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Apply targets</button>
+              <button type="button" class="btn btn-ghost" id="reset-targets">Reset to published bands</button>
+            </div>
+            <p class="form-error" id="target-error" role="alert" hidden></p>
+          </form>
+        </div>
+      </details>
+
+      <p class="footnote" id="targets-footnote"></p>
+    </section>
+
+    <section class="wrap section" id="chill" aria-labelledby="chill-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Season to date</p>
+          <h2 id="chill-title">How this winter is tracking</h2>
+        </div>
+        <p class="section-note" id="chart-summary">&hellip;</p>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="chart-legend" aria-hidden="true">
+          <span class="legend-item"><span class="swatch swatch-observed"></span>Observed</span>
+          <span class="legend-item"><span class="swatch swatch-projected"></span>Projected</span>
+          <span class="legend-item"><span class="swatch swatch-typical"></span>10-season typical</span>
+          <span class="legend-item"><span class="swatch swatch-band-green"></span>Green target</span>
+          <span class="legend-item"><span class="swatch swatch-band-red"></span>Red target</span>
+        </div>
+        <div class="chart-wrap" id="chill-chart" role="img" aria-label="Cumulative chill hours chart"></div>
+        <p class="chart-caption" id="chart-caption">&hellip;</p>
+      </div>
+
+      <div class="history-block">
+        <div class="history-head">
+          <h3>Past 10 seasons at this weather point</h3>
+          <p id="history-note">&hellip;</p>
+        </div>
+        <div class="history-bars" id="history-bars" aria-label="Chill hour totals for the past 10 seasons"></div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="frost" aria-labelledby="frost-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Next 16 nights</p>
+          <h2 id="frost-title">Frost watch</h2>
+        </div>
+        <p class="section-note">Forecast overnight lows checked against the temperatures that matter to kiwifruit at each growth stage.</p>
+      </div>
+
+      <div class="frost-banner" id="frost-banner" role="status"></div>
+      <div class="frost-chips" id="frost-chips"></div>
+
+      <div class="panel table-panel">
+        <p class="table-hint">Swipe the table sideways for rain, freezing hours and flags.</p>
+        <div class="table-wrap">
+          <table class="frost-table">
+            <caption class="sr-only">16-night forecast for the Marysville area</caption>
+            <thead>
+              <tr>
+                <th scope="col">Night</th>
+                <th scope="col" class="num">Low</th>
+                <th scope="col" class="num">High</th>
+                <th scope="col" class="num">Rain (in)</th>
+                <th scope="col" class="num">Hours &le; 32&deg;F</th>
+                <th scope="col">Flag</th>
+              </tr>
+            </thead>
+            <tbody id="frost-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="threshold-grid" aria-label="Frost thresholds">
+        <div class="threshold-card">
+          <p class="threshold-temp">32&deg;F</p>
+          <p class="threshold-name">Frost</p>
+          <p class="threshold-text">Frost on grass and roofs. Dormant vines are unaffected at this temperature.</p>
+        </div>
+        <div class="threshold-card threshold-watch">
+          <p class="threshold-temp">29.3&deg;F</p>
+          <p class="threshold-name">Green tissue</p>
+          <p class="threshold-text">Buds, flowers and tender shoots can be damaged near 29&deg;F (-1.5&deg;C) once growth starts.</p>
+        </div>
+        <div class="threshold-card threshold-alert">
+          <p class="threshold-temp">14&deg;F</p>
+          <p class="threshold-name">Dormant buds</p>
+          <p class="threshold-text">Dormant buds can be damaged near 14&deg;F (-10&deg;C) in deep winter cold.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="method" aria-labelledby="method-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h2 id="method-title">Method, thresholds and sources</h2>
+        </div>
+        <p class="section-note">A public demo built only from open weather data and published research.</p>
+      </div>
+
+      <div class="method-grid">
+        <article class="method-card">
+          <h3>Chill hours</h3>
+          <p>One chill hour is counted for every hour the temperature is below 45&deg;F from November 1 through March 31. Hours at or below 32&deg;F are counted separately as freezing hours. This is the simple hours model, not the Utah or Dynamic chill model.</p>
+        </article>
+        <article class="method-card">
+          <h3>Green and red targets</h3>
+          <p id="method-targets">&hellip;</p>
+        </article>
+        <article class="method-card">
+          <h3>Projection and typical</h3>
+          <p id="method-projection">&hellip;</p>
+        </article>
+        <article class="method-card">
+          <h3>Frost thresholds</h3>
+          <p>Dormant buds are injured near 14&deg;F (-10&deg;C). Green buds, flowers and tender shoots tolerate about -1.5&deg;C (29&deg;F) for short periods before damage begins. Thresholds are guides, not a block-level diagnosis.</p>
+        </article>
+        <article class="method-card method-wide">
+          <h3>Sources</h3>
+          <ol class="sources" id="source-list"></ol>
+        </article>
+      </div>
+
+      <p class="disclaimer">Weather values come from an Open-Meteo grid point at 39.14&deg; N, 121.59&deg; W and can differ from conditions in individual blocks. This independent page uses public weather data only and is not affiliated with or endorsed by any grower, packer or company.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p><strong>Kiwi Chill &amp; Frost Watch</strong> &middot; Marysville, California</p>
+      <p>Public weather data only &middot; rebuilt daily by GitHub Actions</p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
