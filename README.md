@@ -23,11 +23,13 @@ It uses public weather data only. It does not contain grower-specific data, bloc
 
 Each run:
 
-1. Fetches the Open-Meteo forecast and archive data.
+1. Fetches the Open-Meteo forecast and one combined historical archive (2 API calls total).
 2. Rebuilds `docs/data.json`.
 3. Runs the unit tests.
 4. Commits `docs/data.json` only if it changed.
 5. Publishes `docs/` to GitHub Pages.
+
+Requests retry with exponential backoff and honour `Retry-After` headers, because shared GitHub Actions runner addresses can occasionally receive HTTP 429 rate limits from Open-Meteo's free tier.
 
 The daily data commit also keeps the scheduled workflow active; GitHub pauses schedules in repositories with no activity for 60 days.
 
@@ -56,7 +58,7 @@ The red band is labelled provisional on the page. No published chilling requirem
 Requires Python 3.10 or newer; no third-party packages.
 
 ```powershell
-# Rebuild docs/data.json from Open-Meteo (takes about 10 seconds, 12 API calls)
+# Rebuild docs/data.json from Open-Meteo (about 15 seconds, 2 API calls)
 python scripts/build_data.py
 
 # Run the unit tests (no network access)
@@ -67,7 +69,7 @@ python -m http.server 8000 -d docs
 # then open http://localhost:8000/
 ```
 
-The builder always uses the current date and time in Pacific time. It takes about 10 seconds and makes 12 requests to Open-Meteo (one forecast, one current-season archive, ten historical archives).
+The builder always uses the current date and time in Pacific time. It makes 2 requests to Open-Meteo: one forecast and one archive request covering the 10 past seasons plus the current season, which is then split by season locally.
 
 ## Layout
 
