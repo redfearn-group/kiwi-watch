@@ -7,14 +7,15 @@ No API key is needed. Only the Python standard library is used.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
+import random
 import statistics
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -36,7 +37,9 @@ DORMANT_BUD_THRESHOLD_F = 14.0   # -10 C: dormant buds
 FORECAST_PAST_DAYS = 10
 FORECAST_DAYS = 16
 HISTORY_YEARS = 10
-ARCHIVE_WORKERS = 4
+
+REQUEST_RETRIES = 6
+ARCHIVE_TIMEOUT_SECONDS = 120
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
@@ -109,6 +112,17 @@ def history_label(start: date, years: int) -> str:
     first = start.year - years
     last = start.year - 1
     return f"{first}-{str(first + 1)[-2:]} to {last}-{str(last + 1)[-2:]}"
+
+
+def season_windows(season_start: date, active: bool, today: date) -> list[tuple[str, date, date]]:
+    """Return (label, start, end) for each of the 10 past seasons and the current one."""
+    windows: list[tuple[str, date, date]] = []
+    for k in range(HISTORY_YEARS, 0, -1):
+        start = date(season_start.year - k, 11, 1)
+        windows.append((season_label(start), start, season_end_for(start)))
+    current_end = today if active else season_end_for(season_start)
+    windows.append((season_label(season_start), season_start, current_end))
+    return windows
 
 
 # ---------------------------------------------------------------------------
@@ -226,7 +240,20 @@ def project_target(target: float, observed: list[float | None],
 # Open-Meteo access
 # ---------------------------------------------------------------------------
 
-def fetch_json(url: str, params: dict[str, Any], retries: int = 4, timeout: int = 90) -> Any:
+def retry_delay(exc: Exception, attempt: int) -> float:
+    """Seconds to wait before retrying; honours Retry-After when the server sends it."""
+    if isinstance(exc, urllib.error.HTTPError) and exc.headers:
+        header = exc.headers.get("Retry-After")
+        if header:
+            try:
+                return min(120.0, max(0.0, float(header)))
+            except ValueError:
+                pass
+    return min(60.0, 3.0 * (2 ** attempt)) + random.uniform(0.0, 1.5)
+
+
+def fetch_json(url: str, params: dict[str, Any], retries: int = REQUEST_RETRIES,
+               timeout: int = 90) -> Any:
     query = urllib.parse.urlencode(params)
     full_url = f"{url}?{query}"
     last_error: Exception | None = None
@@ -238,10 +265,15 @@ def fetch_json(url: str, params: dict[str, Any], retries: int = 4, timeout: int 
             )
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError) as exc:
+        except urllib.error.HTTPError as exc:
+            if 400 <= exc.code < 500 and exc.code not in (408, 425, 429):
+                raise RuntimeError(f"Request rejected: {full_url}: HTTP {exc.code}") from exc
             last_error = exc
-            if attempt < retries - 1:
-                time.sleep(2 ** attempt)
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError,
+                ConnectionError, json.JSONDecodeError) as exc:
+            last_error = exc
+        if attempt < retries - 1:
+            time.sleep(retry_delay(last_error, attempt))
     raise RuntimeError(f"Request failed after {retries} attempts: {full_url}: {last_error}")
 
 
@@ -254,11 +286,27 @@ def fetch_archive(start: date, end: date) -> dict[str, Any]:
         "hourly": "temperature_2m",
         "timezone": TIMEZONE,
         "temperature_unit": "fahrenheit",
-    })
+    }, timeout=ARCHIVE_TIMEOUT_SECONDS)
     hourly = payload.get("hourly") or {}
     if not hourly.get("time"):
         raise RuntimeError(f"Archive response has no hourly data for {start} to {end}")
     return payload
+
+
+def slice_hourly_archive(archive: dict[str, Any], start: date, end: date) -> dict[str, Any]:
+    """Return only the hourly rows that fall on or between start and end."""
+    hourly = archive.get("hourly") or {}
+    times = hourly.get("time") or []
+    temps = hourly.get("temperature_2m") or []
+    lo = start.isoformat() + "T00:00"
+    hi = end.isoformat() + "T23:59"
+    selected_times: list[str] = []
+    selected_temps: list[float | None] = []
+    for ts, temp in zip(times, temps):
+        if lo <= ts <= hi:
+            selected_times.append(ts)
+            selected_temps.append(temp)
+    return {"hourly": {"time": selected_times, "temperature_2m": selected_temps}}
 
 
 def fetch_forecast() -> dict[str, Any]:
@@ -550,39 +598,33 @@ def build_payload(forecast: dict[str, Any], current_archive: dict[str, Any] | No
 
 def fetch_and_build() -> dict[str, Any]:
     now_utc = datetime.now(timezone.utc)
-    offset_guess = -8 * 3600
-    # The local date is refined from the forecast response's utc_offset_seconds.
+    # The local date comes from the forecast response's utc_offset_seconds.
     forecast = fetch_forecast()
-    offset_seconds = int(forecast.get("utc_offset_seconds", offset_guess))
+    offset_seconds = int(forecast.get("utc_offset_seconds", -8 * 3600))
     now_local = (now_utc + timedelta(seconds=offset_seconds)).replace(tzinfo=None)
     today = now_local.date()
     active = is_chill_season_active(today)
     season_start = season_start_for(today)
-    season_end = season_end_for(season_start)
+    windows = season_windows(season_start, active, today)
 
-    # Current season archive: the whole completed season off-season, otherwise
-    # from November 1 through today. Recent missing hours fall back to forecast.
-    if not active:
-        current_range: tuple[date, date] | None = (season_start, season_end)
-    elif today > season_start:
-        current_range = (season_start, today)
-    else:
-        current_range = None
+    # One archive request covers the 10 past seasons plus the current season.
+    # Keeping the run to two API calls avoids the rate limits that shared
+    # GitHub Actions runner addresses can hit on Open-Meteo's free tier.
+    archive_start = windows[0][1]
+    archive_end = windows[-1][2]
+    print(f"Fetching forecast and archive {archive_start} to {archive_end}...", file=sys.stderr)
+    archive = fetch_archive(archive_start, archive_end)
 
-    history_starts = [date(season_start.year - k, 11, 1) for k in range(HISTORY_YEARS, 0, -1)]
+    slices = {label: slice_hourly_archive(archive, start, end) for label, start, end in windows}
+    current_archive: dict[str, Any] | None = slices[windows[-1][0]]
+    if not (current_archive.get("hourly") or {}).get("time"):
+        current_archive = None  # season has not started in the archive yet; forecast fills in
+    history_archives = [(label, slices[label]) for label, _, _ in windows[:-1]]
+    missing = [label for label, arc in history_archives if not (arc.get("hourly") or {}).get("time")]
+    if missing:
+        raise RuntimeError(f"Archive response has no hourly data for: {', '.join(missing)}")
 
-    print(f"Fetching forecast and {len(history_starts)} historical seasons...", file=sys.stderr)
-    with ThreadPoolExecutor(max_workers=ARCHIVE_WORKERS + 1) as pool:
-        current_future = pool.submit(fetch_archive, *current_range) if current_range else None
-        history_futures = [
-            (season_label(start), pool.submit(fetch_archive, start, season_end_for(start)))
-            for start in history_starts
-        ]
-        current_archive = current_future.result() if current_future else None
-        history_archives = [(label, fut.result()) for label, fut in history_futures]
-
-    payload = build_payload(forecast, current_archive, history_archives, now_utc=now_utc)
-    return payload
+    return build_payload(forecast, current_archive, history_archives, now_utc=now_utc)
 
 
 def main(argv: list[str] | None = None) -> int:

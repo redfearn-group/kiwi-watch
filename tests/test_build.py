@@ -5,8 +5,10 @@ import importlib.util
 import json
 import sys
 import unittest
+import urllib.error
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "build_data.py"
@@ -232,6 +234,99 @@ class PayloadTests(unittest.TestCase):
         green_low = payload["targets"]["green"]["projection"]["low"]
         self.assertEqual(green_low["status"], "reached")
         self.assertEqual(green_low["date"], "2027-01-14")
+
+
+class FetchAndSliceTests(unittest.TestCase):
+    def test_season_windows_active(self):
+        windows = build_data.season_windows(date(2026, 11, 1), True, date(2026, 12, 23))
+        self.assertEqual(len(windows), 11)
+        self.assertEqual(windows[0], ("2016-17", date(2016, 11, 1), date(2017, 3, 31)))
+        self.assertEqual(windows[-2], ("2025-26", date(2025, 11, 1), date(2026, 3, 31)))
+        self.assertEqual(windows[-1], ("2026-27", date(2026, 11, 1), date(2026, 12, 23)))
+        self.assertTrue(all(end >= start for _, start, end in windows))
+
+    def test_season_windows_off_season(self):
+        windows = build_data.season_windows(date(2026, 11, 1), False, date(2027, 6, 15))
+        self.assertEqual(windows[-1], ("2026-27", date(2026, 11, 1), date(2027, 3, 31)))
+
+    def test_slice_hourly_archive_keeps_only_window(self):
+        times = ["2026-10-31T23:00", "2026-11-01T00:00", "2026-11-01T23:00", "2026-11-02T00:00"]
+        archive = {"hourly": {"time": times, "temperature_2m": [50.0, 41.0, 40.0, 39.0]}}
+        sliced = build_data.slice_hourly_archive(archive, date(2026, 11, 1), date(2026, 11, 1))
+        self.assertEqual(sliced["hourly"]["time"], ["2026-11-01T00:00", "2026-11-01T23:00"])
+        self.assertEqual(sliced["hourly"]["temperature_2m"], [41.0, 40.0])
+        self.assertEqual(len(archive["hourly"]["time"]), 4)
+
+    def test_sliced_combined_archive_matches_single_season(self):
+        start = date(2016, 11, 1)
+        end = date(2017, 3, 31)
+        before = _hourly_season(date(2016, 10, 1), date(2016, 10, 31))
+        current = _hourly_season(start, end)
+        after = _hourly_season(date(2017, 4, 1), date(2017, 4, 30))
+        times = before + current + after
+        combined = {"hourly": {"time": times, "temperature_2m": _temps_for_times(times)}}
+        sliced = build_data.slice_hourly_archive(combined, start, end)
+        self.assertEqual(sliced["hourly"], _archive(start, end)["hourly"])
+
+    def test_fetch_json_retries_rate_limit_and_succeeds(self):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                return b'{"ok": true}'
+
+        calls = []
+
+        def fake_urlopen(req, timeout):
+            calls.append(req.full_url)
+            if len(calls) == 1:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+            return FakeResponse()
+
+        sleeps = []
+        with mock.patch.object(build_data.urllib.request, "urlopen", side_effect=fake_urlopen), \
+                mock.patch.object(build_data.time, "sleep", side_effect=sleeps.append):
+            result = build_data.fetch_json("https://example.test/api", {"a": 1})
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(len(calls), 2)
+        self.assertIn("a=1", calls[0])
+        self.assertEqual(len(sleeps), 1)
+        self.assertGreaterEqual(sleeps[0], 3.0)
+        self.assertLessEqual(sleeps[0], 61.5)
+
+    def test_fetch_json_honours_retry_after_header(self):
+        calls = []
+
+        def fake_urlopen(req, timeout):
+            calls.append(1)
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests",
+                                         {"Retry-After": "7"}, None)
+
+        sleeps = []
+        with mock.patch.object(build_data.urllib.request, "urlopen", side_effect=fake_urlopen), \
+                mock.patch.object(build_data.time, "sleep", side_effect=sleeps.append):
+            with self.assertRaises(RuntimeError):
+                build_data.fetch_json("https://example.test/api", {}, retries=2)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sleeps, [7.0])
+
+    def test_fetch_json_does_not_retry_bad_request(self):
+        calls = []
+
+        def fake_urlopen(req, timeout):
+            calls.append(1)
+            raise urllib.error.HTTPError(req.full_url, 400, "Bad Request", {}, None)
+
+        with mock.patch.object(build_data.urllib.request, "urlopen", side_effect=fake_urlopen), \
+                mock.patch.object(build_data.time, "sleep") as sleep:
+            with self.assertRaises(RuntimeError):
+                build_data.fetch_json("https://example.test/api", {})
+        self.assertEqual(len(calls), 1)
+        sleep.assert_not_called()
 
 
 if __name__ == "__main__":
