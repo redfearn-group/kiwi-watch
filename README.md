@@ -1,6 +1,8 @@
 # Kiwi Chill & Frost Watch
 
-Live page: **https://redfearn-group.github.io/kiwi-watch/**
+Live page: **https://redfearn.group/kiwi-watch/**
+
+The GitHub Pages address `https://redfearn-group.github.io/kiwi-watch/` redirects there because the account's Pages site uses the `redfearn.group` custom domain. HTTPS is enforced.
 
 A public, daily-updated page for kiwi growers in the Marysville, California area. It tracks winter chill hours against green and red kiwifruit chilling targets and shows overnight frost risk for the next 16 nights.
 
