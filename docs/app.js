@@ -6,6 +6,8 @@
   const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const BANDS = ['green', 'red'];
   const STORAGE_KEY = 'kiwi-watch-targets-v1';
+  const THEME_STORAGE_KEY = 'kiwi-watch-theme-v1';
+  const THEME_COLORS = { light: '#2f5a36', dark: '#0e1410' };
 
   const FREEZE_F = 32;
   const GREEN_TISSUE_F = 29.3;
@@ -56,6 +58,68 @@
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
+  }
+
+  // ---------------------------------------------------------------------
+  // Theme (system default until the visitor picks light or dark)
+  // ---------------------------------------------------------------------
+
+  function currentTheme() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function readStoredTheme() {
+    try {
+      const value = localStorage.getItem(THEME_STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function updateThemeToggle() {
+    const button = $('theme-toggle');
+    if (!button) return;
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    const label = next === 'dark' ? 'Dark' : 'Light';
+    const description = `Switch to ${next} theme`;
+    button.setAttribute('aria-label', description);
+    button.setAttribute('title', description);
+    const text = $('theme-toggle-label');
+    if (text) text.textContent = label;
+  }
+
+  function applyTheme(theme, persist) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLORS[next]);
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch (err) {
+        /* storage can be unavailable; the choice still applies for this visit */
+      }
+    }
+    updateThemeToggle();
+  }
+
+  function bindTheme() {
+    const button = $('theme-toggle');
+    if (button) {
+      button.addEventListener('click', () => {
+        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+      });
+    }
+    updateThemeToggle();
+    if (!window.matchMedia) return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event) => {
+      if (!readStoredTheme()) applyTheme(event.matches ? 'dark' : 'light', false);
+    };
+    if (query.addEventListener) query.addEventListener('change', onChange);
+    else if (query.addListener) query.addListener(onChange);
   }
 
   // ---------------------------------------------------------------------
@@ -434,17 +498,15 @@
     const labels = [];
     for (const key of BANDS) {
       const t = state.targets[key];
-      const color = key === 'green' ? '#3f6d3d' : '#ad4434';
-      const fill = key === 'green' ? 'rgba(63,109,61,0.10)' : 'rgba(173,68,52,0.085)';
       const yHigh = y(t.high);
       const yLow = y(t.low);
       const top = Math.min(yHigh, yLow);
       const height = Math.max(1.5, Math.abs(yLow - yHigh));
-      s += `<rect x="${L}" y="${top.toFixed(1)}" width="${pw}" height="${height.toFixed(1)}" fill="${fill}"/>`;
-      s += `<line x1="${L}" x2="${L + pw}" y1="${yHigh.toFixed(1)}" y2="${yHigh.toFixed(1)}" stroke="${color}" stroke-width="1.1" stroke-dasharray="4 5" opacity="0.62"/>`;
-      s += `<line x1="${L}" x2="${L + pw}" y1="${yLow.toFixed(1)}" y2="${yLow.toFixed(1)}" stroke="${color}" stroke-width="1.1" stroke-dasharray="4 5" opacity="0.62"/>`;
+      s += `<rect class="target-band target-band-${key}" x="${L}" y="${top.toFixed(1)}" width="${pw}" height="${height.toFixed(1)}"/>`;
+      s += `<line class="target-line target-line-${key}" x1="${L}" x2="${L + pw}" y1="${yHigh.toFixed(1)}" y2="${yHigh.toFixed(1)}"/>`;
+      s += `<line class="target-line target-line-${key}" x1="${L}" x2="${L + pw}" y1="${yLow.toFixed(1)}" y2="${yLow.toFixed(1)}"/>`;
       labels.push({
-        color,
+        key,
         y: top + height / 2,
         title: `${DATA.targets[key].label} target`,
         value: `${fmtInt(t.low)}–${fmtInt(t.high)} h`,
@@ -458,7 +520,7 @@
     const labelX = L + pw + (narrow ? 10 : 12);
     for (const lb of labels) {
       const ly = clamp(lb.y, T + 14, T + ph - (narrow ? 16 : 20));
-      s += `<text class="band-label-title" x="${labelX}" y="${(ly - 3).toFixed(1)}" fill="${lb.color}">${lb.title}</text>`;
+      s += `<text class="band-label-title band-label-${lb.key}" x="${labelX}" y="${(ly - 3).toFixed(1)}">${lb.title}</text>`;
       s += `<text class="band-label-value" x="${labelX}" y="${(ly + 10).toFixed(1)}">${lb.value}</text>`;
     }
 
@@ -476,32 +538,32 @@
         d += `L ${x(pIdx[j]).toFixed(1)} ${y(c.projected_min[pIdx[j]]).toFixed(1)} `;
       }
       d += 'Z';
-      s += `<path d="${d}" fill="rgba(63,109,61,0.13)"/>`;
+      s += `<path class="projection-fan" d="${d}"/>`;
     }
 
     // Typical season line.
     const typicalD = pathFor(c.typical, 0, n - 1, x, y);
     if (typicalD) {
-      s += `<path d="${typicalD}" fill="none" stroke="#9c9482" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round" opacity="0.9"/>`;
+      s += `<path class="typical-line" d="${typicalD}"/>`;
     }
 
     // Today marker.
     const tx = x(tIdx);
-    s += `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="#2c3a2d" stroke-width="1" stroke-dasharray="3 4" opacity="0.38"/>`;
+    s += `<line class="today-line" x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${T}" y2="${T + ph}"/>`;
     if (active) {
-      s += `<text class="today-label" x="${tx.toFixed(1)}" y="${(T + ph - 8).toFixed(1)}" text-anchor="middle" style="paint-order:stroke;stroke:#fbf8f0;stroke-width:4px;stroke-linejoin:round;">Today</text>`;
+      s += `<text class="today-label" x="${tx.toFixed(1)}" y="${(T + ph - 8).toFixed(1)}" text-anchor="middle">Today</text>`;
     }
 
     // Projected median.
     const projD = pathFor(c.projected_median, tIdx, n - 1, x, y);
     if (projD) {
-      s += `<path d="${projD}" fill="none" stroke="#3f6d3d" stroke-width="2.7" stroke-dasharray="1.5 6.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      s += `<path class="projected-line" d="${projD}"/>`;
     }
 
     // Observed line.
     const obsD = pathFor(c.observed, 0, tIdx, x, y);
     if (obsD) {
-      s += `<path d="${obsD}" fill="none" stroke="#244b2b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      s += `<path class="observed-line" d="${obsD}"/>`;
     }
 
     // Endpoint dot and value.
@@ -509,7 +571,7 @@
     if (endVal != null) {
       const ex = x(tIdx);
       const ey = y(endVal);
-      s += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5" fill="#244b2b" stroke="#fbf8f0" stroke-width="2.2"/>`;
+      s += `<circle class="endpoint-dot" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5"/>`;
       const nearEnd = tIdx >= n - 14;
       const labelXEnd = nearEnd ? ex - 11 : ex + 11;
       const anchor = nearEnd ? 'end' : 'start';
@@ -712,6 +774,7 @@
   }
 
   async function init() {
+    bindTheme();
     bindForm();
     window.addEventListener('resize', debounce(() => {
       if (DATA) renderChart();
