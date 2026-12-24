@@ -16,7 +16,7 @@ It uses public weather data only. It does not contain grower-specific data, bloc
 - **Projected dates:** the typical date each band is reached, with the range across the past 10 seasons, using this season's observed hours, the 16-day forecast and each past season's remaining daily chill.
 - **Frost table:** 16-night forecast lows checked against 32°F (frost), 29°F (green buds, flowers, tender shoots) and 14°F (dormant buds).
 - **Past 10 seasons:** final chill totals at the same weather grid point.
-- **Light and dark themes:** follows the computer's light or dark setting on first visit. The button in the header switches themes and remembers the choice in the browser via `localStorage` (`kiwi-watch-theme-v1`).
+- **Light and dark themes:** dark by default. The button in the header switches between dark and light and remembers the choice in the browser via `localStorage` (`kiwi-watch-theme-v1`).
 
 ## How it updates
 

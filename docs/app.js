@@ -61,20 +61,11 @@
   }
 
   // ---------------------------------------------------------------------
-  // Theme (system default until the visitor picks light or dark)
+  // Theme (dark by default until the visitor picks light in this browser)
   // ---------------------------------------------------------------------
 
   function currentTheme() {
     return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  }
-
-  function readStoredTheme() {
-    try {
-      const value = localStorage.getItem(THEME_STORAGE_KEY);
-      return value === 'light' || value === 'dark' ? value : null;
-    } catch (err) {
-      return null;
-    }
   }
 
   function updateThemeToggle() {
@@ -89,18 +80,16 @@
     if (text) text.textContent = label;
   }
 
-  function applyTheme(theme, persist) {
+  function applyTheme(theme) {
     const next = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
     document.documentElement.style.colorScheme = next;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', THEME_COLORS[next]);
-    if (persist) {
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch (err) {
-        /* storage can be unavailable; the choice still applies for this visit */
-      }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch (err) {
+      /* storage can be unavailable; the choice still applies for this visit */
     }
     updateThemeToggle();
   }
@@ -109,17 +98,10 @@
     const button = $('theme-toggle');
     if (button) {
       button.addEventListener('click', () => {
-        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
       });
     }
     updateThemeToggle();
-    if (!window.matchMedia) return;
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (event) => {
-      if (!readStoredTheme()) applyTheme(event.matches ? 'dark' : 'light', false);
-    };
-    if (query.addEventListener) query.addEventListener('change', onChange);
-    else if (query.addListener) query.addListener(onChange);
   }
 
   // ---------------------------------------------------------------------
