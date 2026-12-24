@@ -104,19 +104,19 @@
       <div class="target-grid" id="target-grid"></div>
 
       <details class="target-editor">
-        <summary>Use your growing program&rsquo;s numbers</summary>
+        <summary><span>Use your growing program&rsquo;s numbers</span><span class="summary-icon" aria-hidden="true"></span></summary>
         <div class="target-editor-body">
           <p class="editor-note">Published figures may not match the specific red and green varieties on a ranch. Enter your own bands below. They stay in this browser only, and the progress bars, dates and chart update to match.</p>
-          <form id="target-form" class="target-form" novalidate>
+          <form id="target-form" class="target-form" novalidate aria-label="Custom target bands">
             <fieldset>
               <legend><span class="dot dot-green" aria-hidden="true"></span>Green target</legend>
-              <label>Lower band (hours)<input id="green-low" name="green-low" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
-              <label>Upper band (hours)<input id="green-high" name="green-high" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
+              <label>Green lower band (hours)<input id="green-low" name="green-low" type="number" min="1" max="2000" step="1" inputmode="numeric" required></label>
+              <label>Green upper band (hours)<input id="green-high" name="green-high" type="number" min="1" max="2000" step="1" inputmode="numeric" required></label>
             </fieldset>
             <fieldset>
               <legend><span class="dot dot-red" aria-hidden="true"></span>Red target</legend>
-              <label>Lower band (hours)<input id="red-low" name="red-low" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
-              <label>Upper band (hours)<input id="red-high" name="red-high" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
+              <label>Red lower band (hours)<input id="red-low" name="red-low" type="number" min="1" max="2000" step="1" inputmode="numeric" required></label>
+              <label>Red upper band (hours)<input id="red-high" name="red-high" type="number" min="1" max="2000" step="1" inputmode="numeric" required></label>
             </fieldset>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary">Apply targets</button>
@@ -174,8 +174,8 @@
       <div class="frost-chips" id="frost-chips"></div>
 
       <div class="panel table-panel">
-        <p class="table-hint" id="table-hint">Scroll the table sideways for rain, freezing hours and flags.</p>
-        <div class="table-wrap" role="region" aria-label="16-night forecast table for the Marysville area. Scroll sideways for all columns." tabindex="0">
+        <p class="table-hint" id="table-hint">Scroll inside the table for all rows and columns, including rain, freezing hours and flags.</p>
+        <div class="table-wrap" role="region" aria-label="16-night forecast table for the Marysville area. Scroll inside the table for all rows and columns." tabindex="0">
           <table class="frost-table">
             <caption class="sr-only">16-night forecast for the Marysville area</caption>
             <thead>

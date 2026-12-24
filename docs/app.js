@@ -150,8 +150,11 @@
 
   function clearInvalidState() {
     BANDS.forEach((key) => {
-      $(`${key}-low`).removeAttribute('aria-invalid');
-      $(`${key}-high`).removeAttribute('aria-invalid');
+      for (const id of [`${key}-low`, `${key}-high`]) {
+        const el = $(id);
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+      }
     });
   }
 
@@ -233,9 +236,12 @@
       }
       clearInvalidState();
       if (error) {
-        invalid.forEach((el) => el.setAttribute('aria-invalid', 'true'));
-        setStatus('');
         showFormError(error);
+        invalid.forEach((el) => {
+          el.setAttribute('aria-invalid', 'true');
+          el.setAttribute('aria-describedby', 'target-error');
+        });
+        setStatus('');
         if (invalid[0]) invalid[0].focus();
         return;
       }
@@ -743,7 +749,7 @@
       const rain = r.precip > 0 ? Number(r.precip).toFixed(2) : '0';
       const hours = r.freeze_hours > 0 ? String(r.freeze_hours) : '<span class="hours-zero">0</span>';
       return `<tr class="${isToday ? 'row-today' : ''}">`
-        + `<td><span class="day-cell"><span class="day-name">${dayLabel}</span><span class="day-date">${fmtShort(r.date)}</span></span></td>`
+        + `<th scope="row"><span class="day-cell"><span class="day-name">${dayLabel}</span><span class="day-date">${fmtShort(r.date)}</span></span></th>`
         + `<td class="num low ${tempClass}">${fmtNum(r.min)}&deg;</td>`
         + `<td class="num">${Math.round(r.max)}&deg;</td>`
         + `<td class="num">${rain}</td>`
@@ -811,6 +817,22 @@
     $('chart-caption').textContent = 'The data file docs/data.json could not be loaded.';
   }
 
+  function bindTableRegion() {
+    const wrap = document.querySelector('.table-wrap');
+    if (!wrap) return;
+    wrap.addEventListener('focus', () => {
+      if (!wrap.matches(':focus-visible')) return;
+      const masthead = document.querySelector('.masthead');
+      const headerBottom = masthead ? masthead.getBoundingClientRect().bottom : 0;
+      const topLimit = headerBottom + 12;
+      const bottomLimit = window.innerHeight - 12;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.top < topLimit || rect.bottom > bottomLimit) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - topLimit), behavior: 'instant' });
+      }
+    });
+  }
+
   function debounce(fn, ms) {
     let timer = null;
     return () => {
@@ -822,6 +844,7 @@
   async function init() {
     bindTheme();
     bindForm();
+    bindTableRegion();
     window.addEventListener('resize', debounce(() => {
       if (DATA) renderChart();
     }, 150));
