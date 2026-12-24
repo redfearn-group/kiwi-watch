@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kiwi Chill &amp; Frost Watch | Marysville, California</title>
   <meta name="description" content="Daily winter chill hours and 16-night frost risk for the Marysville, California area, measured against the chilling targets green and red kiwifruit need for a full crop.">
-  <meta name="theme-color" content="#2f5a36">
+  <meta name="theme-color" content="#0e1410">
   <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="Kiwi Chill &amp; Frost Watch">
   <meta property="og:description" content="Winter chill hours and frost risk for the Marysville, California area, tracked against green and red kiwi targets.">
@@ -13,12 +13,11 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>
     (function () {
-      var key = 'kiwi-watch-theme-v1';
-      var theme = null;
-      try { theme = localStorage.getItem(key); } catch (err) { /* storage unavailable */ }
-      if (theme !== 'light' && theme !== 'dark') {
-        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
+      var theme = 'dark';
+      try {
+        var stored = localStorage.getItem('kiwi-watch-theme-v1');
+        if (stored === 'light' || stored === 'dark') theme = stored;
+      } catch (err) { /* storage unavailable; dark stays the default */ }
       document.documentElement.setAttribute('data-theme', theme);
       document.documentElement.style.colorScheme = theme;
       var meta = document.querySelector('meta[name="theme-color"]');
@@ -46,10 +45,10 @@
           <a href="#frost">Frost</a>
           <a href="#method">Method</a>
         </nav>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme">
           <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
-          <span class="theme-toggle-label" id="theme-toggle-label">Dark</span>
+          <span class="theme-toggle-label" id="theme-toggle-label">Light</span>
         </button>
       </div>
     </div>
