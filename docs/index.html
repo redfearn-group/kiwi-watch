@@ -218,7 +218,7 @@
           <p class="eyebrow">How it works</p>
           <h2 id="method-title">Method, thresholds and sources</h2>
         </div>
-        <p class="section-note">A public demo built only from open weather data and published research.</p>
+        <p class="section-note">Open weather data and published research, refreshed every morning by GitHub Actions.</p>
       </div>
 
       <div class="method-grid">
@@ -238,8 +238,31 @@
           <h3>Frost thresholds</h3>
           <p>Dormant buds are injured near 14&deg;F (-10&deg;C). Green buds, flowers and tender shoots tolerate about -1.5&deg;C (29&deg;F) for short periods before damage begins. Thresholds are guides, not a block-level diagnosis.</p>
         </article>
+        <article class="method-card">
+          <h3>How the page works</h3>
+          <p>The page is a static site on GitHub Pages. A scheduled GitHub Actions job downloads weather data from Open-Meteo, runs a Python build script to compute the chill totals, frost checks and projections, and runs unit tests before publishing. If the numbers changed, it commits the new data snapshot first. The page itself is HTML, CSS and JavaScript: your browser loads one data file and draws the cards, chart and tables. There is no server, account, cookie or analytics. Custom target bands and the light or dark theme stay in this browser.</p>
+        </article>
+        <article class="method-card">
+          <h3>When it updates</h3>
+          <p>The daily GitHub Actions job is scheduled for 13:20 UTC: 5:20 AM PST in winter and 6:20 AM PDT in summer. It also runs after every change pushed to the main branch and can be started by hand from the repository&rsquo;s Actions tab. The Auto-updated time at the top of the page is when the snapshot was built, and Data through is the latest hour counted. The job runs all year, so the 16-night forecast keeps refreshing from April through October while the last completed season stays on the chart.</p>
+        </article>
         <article class="method-card method-wide">
           <h3>Sources</h3>
+          <p class="source-intro">Weather data comes from Open-Meteo&rsquo;s public forecast and historical APIs, both of which need no API key. Target bands and frost thresholds come from the published research below.</p>
+          <h4 class="source-group">Weather data</h4>
+          <ol class="sources">
+            <li>
+              <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo Forecast API</a>
+              <span class="source-meta">open-meteo.com</span>
+              <span class="source-detail">16-day forecast and the past 10 days: hourly temperature and precipitation, daily highs, lows and rain.</span>
+            </li>
+            <li>
+              <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo Historical Weather API</a>
+              <span class="source-meta">open-meteo.com</span>
+              <span class="source-detail">Hourly temperatures for the current chill season and the 10 past seasons, used for observed hours and the typical curve.</span>
+            </li>
+          </ol>
+          <h4 class="source-group">Published research</h4>
           <ol class="sources" id="source-list"></ol>
         </article>
       </div>
@@ -251,7 +274,7 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <p><strong>Kiwi Chill &amp; Frost Watch</strong> &middot; Marysville, California</p>
-      <p>Public weather data only &middot; rebuilt daily by GitHub Actions</p>
+      <p>Public weather data only &middot; rebuilt daily by GitHub Actions at 13:20 UTC</p>
     </div>
   </footer>
 

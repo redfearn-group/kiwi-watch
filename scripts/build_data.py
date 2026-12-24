@@ -586,11 +586,6 @@ def build_payload(forecast: dict[str, Any], current_archive: dict[str, Any] | No
                 "journal": "Scientific Reports, 2025",
                 "url": "https://doi.org/10.1038/s41598-025-33823-9",
             },
-            {
-                "title": "Open-Meteo forecast and historical weather APIs",
-                "journal": "open-meteo.com",
-                "url": "https://open-meteo.com/",
-            },
         ],
     }
     return payload

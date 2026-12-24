@@ -1715,6 +1715,19 @@ a {
   grid-column: 1 / -1;
 }
 
+.source-intro {
+  margin: 0 0 4px;
+}
+
+.source-group {
+  margin: 16px 0 8px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .sources {
   display: grid;
   grid-template-columns: 1fr;
@@ -1766,6 +1779,14 @@ a {
   color: var(--muted);
   font-size: 0.78rem;
   white-space: nowrap;
+}
+
+.source-detail {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
 }
 
 .disclaimer {
