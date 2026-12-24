@@ -31,7 +31,7 @@
 
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <a class="brand" href="#top" aria-label="Kiwi Chill and Frost Watch, back to top">
+      <a class="brand" href="#top" aria-label="Kiwi Watch, Marysville, California, back to top">
         <img class="brand-mark" src="favicon.svg" alt="" width="34" height="34">
         <span class="brand-copy">
           <span class="brand-name">Kiwi Watch</span>
@@ -54,7 +54,7 @@
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <noscript>
       <p class="wrap noscript-note">This page needs JavaScript to load the daily weather data. The latest snapshot is also available as <a href="data.json">data.json</a>.</p>
     </noscript>
@@ -72,7 +72,7 @@
         </p>
       </div>
 
-      <div class="hero-stats" aria-label="Season at a glance">
+      <div class="hero-stats" role="group" aria-label="Season at a glance">
         <div class="stat-card stat-lead">
           <p class="stat-kicker">Chill hours this season</p>
           <p class="stat-big"><span id="chill-total">&ndash;</span><span class="stat-unit">h</span></p>
@@ -110,19 +110,20 @@
           <form id="target-form" class="target-form" novalidate>
             <fieldset>
               <legend><span class="dot dot-green" aria-hidden="true"></span>Green target</legend>
-              <label>Lower band (hours)<input id="green-low" name="green-low" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
-              <label>Upper band (hours)<input id="green-high" name="green-high" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
+              <label>Lower band (hours)<input id="green-low" name="green-low" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
+              <label>Upper band (hours)<input id="green-high" name="green-high" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
             </fieldset>
             <fieldset>
               <legend><span class="dot dot-red" aria-hidden="true"></span>Red target</legend>
-              <label>Lower band (hours)<input id="red-low" name="red-low" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
-              <label>Upper band (hours)<input id="red-high" name="red-high" type="number" min="1" max="2000" step="10" inputmode="numeric"></label>
+              <label>Lower band (hours)<input id="red-low" name="red-low" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
+              <label>Upper band (hours)<input id="red-high" name="red-high" type="number" min="1" max="2000" step="10" inputmode="numeric" required aria-describedby="target-error"></label>
             </fieldset>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary">Apply targets</button>
               <button type="button" class="btn btn-ghost" id="reset-targets">Reset to published bands</button>
             </div>
             <p class="form-error" id="target-error" role="alert" hidden></p>
+            <p class="sr-only" id="target-status" role="status"></p>
           </form>
         </div>
       </details>
@@ -140,7 +141,7 @@
       </div>
 
       <div class="panel chart-panel">
-        <div class="chart-legend" aria-hidden="true">
+        <div class="chart-legend">
           <span class="legend-item"><span class="swatch swatch-observed"></span>Observed</span>
           <span class="legend-item"><span class="swatch swatch-projected"></span>Projected</span>
           <span class="legend-item"><span class="swatch swatch-typical"></span>10-season typical</span>
@@ -156,7 +157,7 @@
           <h3>Past 10 seasons at this weather point</h3>
           <p id="history-note">&hellip;</p>
         </div>
-        <div class="history-bars" id="history-bars" aria-label="Chill hour totals for the past 10 seasons"></div>
+        <div class="history-bars" id="history-bars" role="list" aria-label="Chill hour totals for the past 10 seasons"></div>
       </div>
     </section>
 
@@ -173,8 +174,8 @@
       <div class="frost-chips" id="frost-chips"></div>
 
       <div class="panel table-panel">
-        <p class="table-hint">Swipe the table sideways for rain, freezing hours and flags.</p>
-        <div class="table-wrap">
+        <p class="table-hint" id="table-hint">Scroll the table sideways for rain, freezing hours and flags.</p>
+        <div class="table-wrap" role="region" aria-label="16-night forecast table for the Marysville area. Scroll sideways for all columns." tabindex="0">
           <table class="frost-table">
             <caption class="sr-only">16-night forecast for the Marysville area</caption>
             <thead>
@@ -192,7 +193,7 @@
         </div>
       </div>
 
-      <div class="threshold-grid" aria-label="Frost thresholds">
+      <div class="threshold-grid" role="group" aria-label="Frost thresholds">
         <div class="threshold-card">
           <p class="threshold-temp">32&deg;F</p>
           <p class="threshold-name">Frost</p>
@@ -249,20 +250,20 @@
           <h3>Sources</h3>
           <p class="source-intro">Weather data comes from Open-Meteo&rsquo;s public forecast and historical APIs, both of which need no API key. Target bands and frost thresholds come from the published research below.</p>
           <h4 class="source-group">Weather data</h4>
-          <ol class="sources">
+          <ol class="sources" role="list">
             <li>
-              <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo Forecast API</a>
+              <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo Forecast API<span class="sr-only"> (opens in new tab)</span></a>
               <span class="source-meta">open-meteo.com</span>
               <span class="source-detail">16-day forecast and the past 10 days: hourly temperature and precipitation, daily highs, lows and rain.</span>
             </li>
             <li>
-              <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo Historical Weather API</a>
+              <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo Historical Weather API<span class="sr-only"> (opens in new tab)</span></a>
               <span class="source-meta">open-meteo.com</span>
               <span class="source-detail">Hourly temperatures for the current chill season and the 10 past seasons, used for observed hours and the typical curve.</span>
             </li>
           </ol>
           <h4 class="source-group">Published research</h4>
-          <ol class="sources" id="source-list"></ol>
+          <ol class="sources" id="source-list" role="list"></ol>
         </article>
       </div>
 
