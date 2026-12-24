@@ -17,6 +17,7 @@ It uses public weather data only. It does not contain grower-specific data, bloc
 - **Frost table:** 16-night forecast lows checked against 32°F (frost), 29°F (green buds, flowers, tender shoots) and 14°F (dormant buds).
 - **Past 10 seasons:** final chill totals at the same weather grid point.
 - **Light and dark themes:** dark by default. The button in the header switches between dark and light and remembers the choice in the browser via `localStorage` (`kiwi-watch-theme-v1`).
+- **Accessibility:** built to WCAG 2.2 AA: keyboard-operable controls and forecast table scroller, visible focus indicators, screen-reader landmarks and labels, announced target errors and status messages, reduced-motion support, text-spacing and narrow-screen reflow, and contrast-checked light and dark palettes.
 
 ## How it updates
 

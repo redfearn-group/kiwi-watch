@@ -15,6 +15,7 @@
 
   let DATA = null;
   let defaults = null;
+  let statusTimer = null;
   const state = { targets: null };
 
   const $ = (id) => document.getElementById(id);
@@ -147,52 +148,109 @@
       || state.targets[key].high !== defaults[key].high;
   }
 
+  function clearInvalidState() {
+    BANDS.forEach((key) => {
+      $(`${key}-low`).removeAttribute('aria-invalid');
+      $(`${key}-high`).removeAttribute('aria-invalid');
+    });
+  }
+
+  function setStatus(message) {
+    const el = $('target-status');
+    if (!el) return;
+    if (statusTimer !== null) {
+      window.clearTimeout(statusTimer);
+      statusTimer = null;
+    }
+    el.textContent = '';
+    if (!message) return;
+    statusTimer = window.setTimeout(() => {
+      el.textContent = message;
+      statusTimer = null;
+    }, 30);
+  }
+
   function syncForm() {
     BANDS.forEach((key) => {
       $(`${key}-low`).value = state.targets[key].low;
       $(`${key}-high`).value = state.targets[key].high;
     });
+    clearInvalidState();
     showFormError('');
   }
 
   function showFormError(message) {
     const el = $('target-error');
-    el.textContent = message;
-    el.hidden = !message;
+    if (message) {
+      el.hidden = false;
+      el.textContent = message;
+    } else {
+      el.textContent = '';
+      el.hidden = true;
+    }
   }
 
   function bindForm() {
-    $('target-form').addEventListener('submit', (event) => {
+    const form = $('target-form');
+    form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!DATA) return;
       const parsed = {};
       let error = '';
+      let invalid = [];
       for (const key of BANDS) {
         const label = DATA.targets[key].label;
-        const low = Number($(`${key}-low`).value);
-        const high = Number($(`${key}-high`).value);
-        if (!Number.isInteger(low) || !Number.isInteger(high)) {
-          error = `${label} targets need whole numbers of hours.`;
+        const lowEl = $(`${key}-low`);
+        const highEl = $(`${key}-high`);
+        const low = Number(lowEl.value);
+        const high = Number(highEl.value);
+        if (!Number.isInteger(low)) {
+          error = `${label} lower band needs a whole number of hours.`;
+          invalid = [lowEl];
           break;
         }
-        if (low < 1 || high > 2000) {
-          error = `${label} targets must be between 1 and 2,000 hours.`;
+        if (!Number.isInteger(high)) {
+          error = `${label} upper band needs a whole number of hours.`;
+          invalid = [highEl];
+          break;
+        }
+        if (low < 1 || low > 2000) {
+          error = `${label} lower band must be between 1 and 2,000 hours.`;
+          invalid = [lowEl];
+          break;
+        }
+        if (high < 1 || high > 2000) {
+          error = `${label} upper band must be between 1 and 2,000 hours.`;
+          invalid = [highEl];
           break;
         }
         if (low > high) {
           error = `${label}: the lower band cannot be higher than the upper band.`;
+          invalid = [lowEl, highEl];
           break;
         }
         parsed[key] = { low, high };
       }
+      clearInvalidState();
       if (error) {
+        invalid.forEach((el) => el.setAttribute('aria-invalid', 'true'));
+        setStatus('');
         showFormError(error);
+        if (invalid[0]) invalid[0].focus();
         return;
       }
       showFormError('');
       state.targets = parsed;
       saveTargets();
       renderAll();
+      setStatus(`Target bands applied: Green ${fmtInt(parsed.green.low)} to ${fmtInt(parsed.green.high)} hours; Red ${fmtInt(parsed.red.low)} to ${fmtInt(parsed.red.high)} hours.`);
+    });
+
+    form.addEventListener('input', (event) => {
+      if (event.target.matches('input')) {
+        clearInvalidState();
+        showFormError('');
+      }
     });
 
     $('reset-targets').addEventListener('click', () => {
@@ -207,6 +265,7 @@
       });
       syncForm();
       renderAll();
+      setStatus('Target bands reset to the published defaults.');
     });
   }
 
@@ -521,6 +580,10 @@
       }
       d += 'Z';
       s += `<path class="projection-fan" d="${d}"/>`;
+      for (const series of [c.projected_max, c.projected_min]) {
+        const boundD = pathFor(series, pIdx[0], pIdx[pIdx.length - 1], x, y);
+        if (boundD) s += `<path class="projection-bound" d="${boundD}"/>`;
+      }
     }
 
     // Typical season line.
@@ -565,7 +628,7 @@
 
     const cnow = DATA.current;
     const aria = active
-      ? `Cumulative chill hours from November 1 through March 31. Observed through today: ${fmtInt(cnow.chill_hours)} hours. Ten-season median for this date: ${fmtNum(cnow.typical_at_date)} hours. Projected season total: ${fmtInt(cnow.projected_total)} hours.`
+      ? `Cumulative chill hours from November 1 through March 31. Observed through today: ${fmtInt(cnow.chill_hours)} hours. Ten-season median for this date: ${fmtNum(cnow.typical_at_date)} hours. Projected season total: ${fmtInt(cnow.projected_total)} hours. The shaded fan and its dotted edges show the range across the ten past seasons.`
       : `Completed season chill hours: ${fmtInt(cnow.chill_hours)} hours against a ten-season median of ${fmtInt(cnow.typical_total)} hours.`;
     host.setAttribute('aria-label', aria);
 
@@ -593,11 +656,12 @@
     const max = Math.max(1, ...h.seasons.map((s) => s.total));
     $('history-bars').innerHTML = h.seasons.map((s) => {
       const height = Math.max(6, Math.round((s.total / max) * 66));
+      const pct = Math.max(2, Math.round((s.total / max) * 100));
       const peak = s.total === h.max_total ? ' hist-peak' : '';
       const short = s.label.replace(/^20/, '');
-      return `<div class="hist-col${peak}" title="${s.label}: ${fmtInt(s.total)} chill hours">`
+      return `<div class="hist-col${peak}" role="listitem" aria-label="${s.label}: ${fmtInt(s.total)} chill hours" title="${s.label}: ${fmtInt(s.total)} chill hours">`
         + `<span class="hist-value">${fmtInt(s.total)}</span>`
-        + `<span class="hist-bar" style="height:${height}px"></span>`
+        + `<span class="hist-bar" style="--bar-h:${height}px; --bar-pct:${pct}%"></span>`
         + `<span class="hist-label">${short}</span></div>`;
     }).join('');
     $('history-note').textContent =
@@ -713,7 +777,7 @@
       + `Past season totals ranged from ${fmtInt(h.min_total)} to ${fmtInt(h.max_total)} hours, with a median of ${fmtInt(h.median_total)}.`;
 
     $('source-list').innerHTML = DATA.sources.map((src) =>
-      `<li><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}</a> `
+      `<li><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}<span class="sr-only"> (opens in new tab)</span></a> `
       + `<span class="source-meta">${src.journal}</span></li>`
     ).join('');
   }
